@@ -16,9 +16,10 @@ How it works:
      sees a live web service (and an uptime monitor can ping it).
 
 Config: env vars win, files are the fallback (same layout as voicebot.py):
-  API_ID, API_HASH, CHAT_ID, OWNER_ID, STREAM_URL, SESSION_B64
-  (SESSION_B64 = base64 of voicebot.session, used when deploying where
-  the session file cannot be copied in)
+  API_ID, API_HASH, CHAT_ID, OWNER_ID, STREAM_URL, SESSION_STRING
+  (SESSION_STRING = output of export_session_string, used when deploying
+  where the session file cannot be copied in; SESSION_B64 = base64 of
+  voicebot.session is the fallback)
 Files: config.json (api_id/api_hash/chat_id/owner_id),
        playlist.json (first item's url is the stream),
        voicebot.session (the login).
@@ -104,15 +105,25 @@ class Streamer:
         self.title = "إذاعة القرآن الكريم"
 
         # Deployments without files: restore the session from env.
+        # SESSION_STRING (short, from export_session_string) is preferred;
+        # SESSION_B64 (base64 of voicebot.session) is the fallback.
+        session_string = os.environ.get("SESSION_STRING", "")
         session_b64 = os.environ.get("SESSION_B64", "")
         if session_b64 and not os.path.exists(SESSION):
             with open(SESSION, "wb") as f:
                 f.write(base64.b64decode(session_b64))
             log.info("session restored from SESSION_B64")
 
-        self.app = Client("voicebot", api_id=self.api_id,
-                          api_hash=self.api_hash, workdir=WORKDIR,
-                          proxy=egress_proxy())
+        if session_string:
+            self.app = Client("voicebot", api_id=self.api_id,
+                              api_hash=self.api_hash, workdir=WORKDIR,
+                              session_string=session_string,
+                              proxy=egress_proxy())
+            log.info("using SESSION_STRING from env")
+        else:
+            self.app = Client("voicebot", api_id=self.api_id,
+                              api_hash=self.api_hash, workdir=WORKDIR,
+                              proxy=egress_proxy())
         self.proc = None          # ffmpeg subprocess
         self.want_playing = True
         self.rtmp_url = None

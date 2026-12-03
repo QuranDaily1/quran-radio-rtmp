@@ -10,7 +10,7 @@ services:
         sync: false
       - key: API_HASH
         sync: false
-      - key: SESSION_B64
+      - key: SESSION_STRING
         sync: false
       - key: CHAT_ID
         value: -1001978744621
