@@ -1,0 +1,3 @@
+pyrogrammod==2.4.1
+tgcrypto
+yt-dlp
